@@ -1,6 +1,12 @@
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { Keyring } from '../storage/keyring.ts';
+import {
+    decryptWithKeyring,
+    deserializeEncryptedPayload,
+    encryptWithKeyring,
+    serializeEncryptedPayload,
+    type Keyring,
+} from '../storage/keyring.ts';
 import { randomUUID } from 'node:crypto';
 
 const uploadDirectory = join(process.cwd(), 'data', 'uploads');
@@ -48,9 +54,12 @@ export function detectTaxDocumentType(
 
 export function encryptTaxDocument(
     buffer: Buffer,
-    _keyring: Keyring | undefined,
+    keyring: Keyring | undefined,
 ): Buffer {
-    return buffer;
+    const payload = serializeEncryptedPayload(
+        encryptWithKeyring(buffer, keyring),
+    );
+    return payload;
 }
 
 export function storeTaxDocument(
@@ -61,10 +70,7 @@ export function storeTaxDocument(
     if (!detected) return undefined;
     //
     mkdirSync(uploadDirectory, { recursive: true });
-    const storagePath = join(
-        uploadDirectory,
-        `${randomUUID()}${detected.extension}`,
-    );
+    const storagePath = join(uploadDirectory, `${randomUUID()}.enc`);
     writeFileSync(storagePath, encryptTaxDocument(buffer, keyring));
 
     return { contentType: `${detected.contentType}`, storagePath };
@@ -72,7 +78,8 @@ export function storeTaxDocument(
 
 export function readTaxDocument(
     storagePath: string,
-    _keyring: Keyring | undefined,
+    keyring: Keyring | undefined,
 ): Buffer {
-    return readFileSync(storagePath);
+    const file = readFileSync(storagePath);
+    return decryptWithKeyring(deserializeEncryptedPayload(file), keyring);
 }
