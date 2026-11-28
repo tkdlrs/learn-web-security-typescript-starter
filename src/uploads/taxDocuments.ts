@@ -56,10 +56,7 @@ export function encryptTaxDocument(
     buffer: Buffer,
     keyring: Keyring | undefined,
 ): Buffer {
-    const payload = serializeEncryptedPayload(
-        encryptWithKeyring(buffer, keyring),
-    );
-    return payload;
+    return serializeEncryptedPayload(encryptWithKeyring(buffer, keyring));
 }
 
 export function storeTaxDocument(
@@ -80,6 +77,6 @@ export function readTaxDocument(
     storagePath: string,
     keyring: Keyring | undefined,
 ): Buffer {
-    const file = readFileSync(storagePath);
-    return decryptWithKeyring(deserializeEncryptedPayload(file), keyring);
+    const encrypted = deserializeEncryptedPayload(readFileSync(storagePath));
+    return decryptWithKeyring(encrypted, keyring);
 }
