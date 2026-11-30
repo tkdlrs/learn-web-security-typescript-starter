@@ -1,6 +1,8 @@
 import {
-    decryptStringWithKeyring,
-    encryptStringWithKeyring,
+    decryptWithKeyring,
+    deserializeEncryptedPayload,
+    encryptWithKeyring,
+    serializeEncryptedPayload,
     type Keyring,
 } from '../storage/keyring.ts';
 
@@ -16,23 +18,29 @@ export function encryptShippingDetails(
     details: ShippingDetails,
     keyring: Keyring | undefined,
 ): string {
-    const jsonification = JSON.stringify(details);
-    return encryptStringWithKeyring(jsonification, keyring);
+    const plaintext = Buffer.from(JSON.stringify(details), 'utf8');
+    const encrypted = encryptWithKeyring(plaintext, keyring);
+    return serializeEncryptedPayload(encrypted).toString('utf8');
 }
 
 export function decryptShippingDetails(
     serialized: string,
     keyring: Keyring | undefined,
 ): ShippingDetails {
+    const encrypted = deserializeEncryptedPayload(
+        Buffer.from(serialized, 'utf8'),
+    );
+    const plaintext = decryptWithKeyring(encrypted, keyring);
+    //
     let details: unknown;
     try {
-        details = JSON.parse(decryptStringWithKeyring(serialized, keyring));
+        details = JSON.parse(plaintext.toString('utf8'));
     } catch {
-        throw new Error('Invalid shipping details 1');
+        throw new Error('Invalid encrypted shipping details');
     }
 
     if (!isShippingDetails(details)) {
-        throw new Error('Invalid shipping details 2');
+        throw new Error('Invalid encrypted shipping details');
     }
 
     return details;
