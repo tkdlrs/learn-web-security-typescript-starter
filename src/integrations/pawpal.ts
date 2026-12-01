@@ -25,10 +25,18 @@ export type PawPalWebhookVerification =
     | { outcome: 'approved'; orderId: number };
 
 export function verifyPawPalWebhook(
-    providedKey: string,
+    providedKey: string | undefined,
     expectedKey: string,
     payload: unknown,
 ): PawPalWebhookVerification {
+    if (!pawPalWebhookKeysMatch(providedKey, expectedKey)) {
+        return { outcome: 'unauthorized' };
+    }
+    //
+    if (!payload || typeof payload !== 'object') {
+        return { outcome: 'malformed' };
+    }
+    //
     const payloadRecord =
         typeof payload === 'object' && payload !== null
             ? (payload as Record<string, unknown>)
@@ -40,19 +48,29 @@ export function verifyPawPalWebhook(
             : Number.NaN;
     //
     if (
-        providedKey.length !== expectedKey.length ||
-        !timingSafeEqual(Buffer.from(providedKey), Buffer.from(expectedKey))
-    ) {
-        return { outcome: 'unauthorized' };
-    }
-    //
-    if (
-        !Number.isInteger(orderId) ||
+        typeof orderId !== 'number' ||
+        !Number.isSafeInteger(orderId) ||
         orderId <= 0 ||
-        payloadRecord.status != 'approved'
+        payloadRecord.status !== 'approved'
     ) {
         return { outcome: 'malformed' };
     }
     //
     return { outcome: 'approved', orderId };
+}
+//
+function pawPalWebhookKeysMatch(
+    provided: string | undefined,
+    expected: string,
+): boolean {
+    if (!provided) {
+        return false;
+    }
+    //
+    const providedBytes = Buffer.from(provided);
+    const expectedBytes = Buffer.from(expected);
+    return (
+        providedBytes.length === expectedBytes.length &&
+        timingSafeEqual(providedBytes, expectedBytes)
+    );
 }
