@@ -120,7 +120,6 @@ export class FixedWindowRateLimiter {
 export function createRateLimiter(options: RateLimiterOptions): RequestHandler {
     const fixedWindowRateLimiter = new FixedWindowRateLimiter(options);
     //
-    validateRateLimiterOptions(options);
     return (req, res, next) => {
         const rate = fixedWindowRateLimiter.consume(req);
         if (rate.limited) {

@@ -29,6 +29,10 @@ import { createRateLimiter } from './security/rateLimit.ts';
 export function createApp(deps: Dependencies): express.Express {
     migrateSensitiveDataAtRest(deps.db, deps.keyring);
     const app = express();
+    const globalRateLimiter = createRateLimiter({
+        windowSeconds: 60,
+        max: 100,
+    });
     app.set('trust proxy', deps.trustedProxyHops);
     //
     app.use((_req, res, next) => {
@@ -70,12 +74,7 @@ export function createApp(deps: Dependencies): express.Express {
         },
     );
     //
-    app.use(
-        createRateLimiter({
-            windowSeconds: 60,
-            max: 100,
-        }),
-    );
+    app.use(globalRateLimiter);
     //
     app.use(express.static('public'));
     app.use(
