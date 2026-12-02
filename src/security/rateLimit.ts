@@ -118,8 +118,18 @@ export class FixedWindowRateLimiter {
 }
 
 export function createRateLimiter(options: RateLimiterOptions): RequestHandler {
+    const fixedWindowRateLimiter = new FixedWindowRateLimiter(options);
+    //
     validateRateLimiterOptions(options);
-    return (_req, _res, next) => next();
+    return (req, res, next) => {
+        const rate = fixedWindowRateLimiter.consume(req);
+        if (rate.limited) {
+            fixedWindowRateLimiter.reject(req, res, rate.state);
+            return;
+        }
+        fixedWindowRateLimiter.setHeaders(res, rate.state);
+        next();
+    };
 }
 
 function validateRateLimiterOptions(options: RateLimiterOptions): void {

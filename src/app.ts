@@ -23,6 +23,7 @@ import { createStorefrontRouter } from './routes/storefront.ts';
 import { createSupportRouter } from './routes/support.ts';
 import { migrateSensitiveDataAtRest } from './storage/migrations.ts';
 import { quoteContentDisposition } from './middleware/quoteContentDisposition.ts';
+import { createRateLimiter } from './security/rateLimit.ts';
 
 //
 export function createApp(deps: Dependencies): express.Express {
@@ -67,6 +68,13 @@ export function createApp(deps: Dependencies): express.Express {
             res.setHeader('Cross-Origin-Resource-Policy', 'cross-origin');
             next();
         },
+    );
+    //
+    app.use(
+        createRateLimiter({
+            windowSeconds: 60,
+            max: 100,
+        }),
     );
     //
     app.use(express.static('public'));
