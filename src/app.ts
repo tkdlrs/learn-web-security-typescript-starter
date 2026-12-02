@@ -33,6 +33,10 @@ export function createApp(deps: Dependencies): express.Express {
         windowSeconds: 60,
         max: 100,
     });
+    const reducedRateLimiter = createRateLimiter({
+        windowSeconds: 60,
+        max: 30,
+    });
     app.set('trust proxy', deps.trustedProxyHops);
     //
     app.use((_req, res, next) => {
@@ -86,14 +90,17 @@ export function createApp(deps: Dependencies): express.Express {
     app.use(express.json());
     app.use(createPawPalRouter(deps));
     app.use(validateRequestOrigin(deps.appOrigin));
+    // /api/products was here
     app.use(
         '/api/products',
+        reducedRateLimiter,
         cors({
             origin: '*',
             credentials: false,
             methods: ['GET'],
             allowedHeaders: [],
         }),
+        //
     );
     //
     app.use(createApiRouter(deps));
