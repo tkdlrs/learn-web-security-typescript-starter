@@ -33,7 +33,7 @@ export function createApp(deps: Dependencies): express.Express {
         windowSeconds: 60,
         max: 100,
     });
-    const reducedRateLimiter = createRateLimiter({
+    const productApiRateLimiter = createRateLimiter({
         windowSeconds: 60,
         max: 30,
     });
@@ -93,7 +93,7 @@ export function createApp(deps: Dependencies): express.Express {
     // /api/products was here
     app.use(
         '/api/products',
-        reducedRateLimiter,
+        productApiRateLimiter,
         cors({
             origin: '*',
             credentials: false,
