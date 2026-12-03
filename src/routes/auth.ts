@@ -83,42 +83,30 @@ export function createAuthRouter(deps: Dependencies): Router {
     const VERIFICATION_RESTART_MESSAGE =
         'That verification attempt is no longer valid. Log in again.';
     //
-    const loginRateLimiter = createRateLimiter({
-        windowSeconds: 60 * 15,
+    const loginIpLimiter = createRateLimiter({
+        windowSeconds: 15 * 60,
         max: 20,
-        onLimit(_req, res, _state) {
-            sendErrorPage(res, 429, 'Too Many Requests', 'Try again later');
-        },
+        onLimit: rejectAuthenticationAbuse,
     });
     //
-    const accountRateLimiter = createRateLimiter({
+    const loginAccountLimiter = createRateLimiter({
         windowSeconds: 15 * 60,
         max: 5,
-        onLimit(_req, res, _state) {
-            sendErrorPage(res, 429, 'Too Many Requests', 'Try again later');
-        },
-        key(req) {
-            return canonicalEmailKey(req);
-        },
+        key: canonicalEmailKey,
+        onLimit: rejectAuthenticationAbuse,
     });
     //
-    const passwordResetRateLimiter = createRateLimiter({
+    const passwordResetIpLimiter = createRateLimiter({
         windowSeconds: 60 * 60,
         max: 10,
-        onLimit(_req, res, _state) {
-            sendErrorPage(res, 429, 'Too Many Requests', 'Try again later');
-        },
+        onLimit: rejectAuthenticationAbuse,
     });
     //
-    const passwordResetAccountRateLimiter = createRateLimiter({
+    const passwordResetAccountLimiter = createRateLimiter({
         windowSeconds: 60 * 60,
         max: 3,
-        onLimit(_req, res, _state) {
-            sendErrorPage(res, 429, 'Too Many Requests', 'Try again later');
-        },
-        key(req) {
-            return canonicalEmailKey(req);
-        },
+        key: canonicalEmailKey,
+        onLimit: rejectAuthenticationAbuse,
     });
     //
 
@@ -244,8 +232,8 @@ export function createAuthRouter(deps: Dependencies): Router {
 
     router.post(
         '/login',
-        loginRateLimiter,
-        accountRateLimiter,
+        loginIpLimiter,
+        loginAccountLimiter,
         async (req, res) => {
             const email = normalizeEmail(String(req.body.email ?? ''));
             const password = String(req.body.password ?? '');
@@ -319,7 +307,7 @@ export function createAuthRouter(deps: Dependencies): Router {
         res.redirect('/login');
     });
 
-    router.post('/login/totp', loginRateLimiter, (req, res) => {
+    router.post('/login/totp', loginIpLimiter, (req, res) => {
         // const requestedReturnTo = String(req.body.returnTo ?? '/');
         const requestedReturnTo = safeReturnTo(req.body.returnTo);
 
@@ -475,8 +463,8 @@ export function createAuthRouter(deps: Dependencies): Router {
 
     router.post(
         '/password-reset',
-        passwordResetRateLimiter,
-        passwordResetAccountRateLimiter,
+        passwordResetIpLimiter,
+        passwordResetAccountLimiter,
         (req, res) => {
             const email = normalizeEmail(String(req.body.email ?? ''));
             const user = findUserByEmail(db, email);
@@ -614,6 +602,10 @@ export function createAuthRouter(deps: Dependencies): Router {
     function renderTotpLoginPage(returnTo: string, error?: string): string {
         return renderTotpLoginView(safeReturnTo(returnTo), error);
     }
-
+    //
+    function rejectAuthenticationAbuse(_req: Request, res: Response): void {
+        sendErrorPage(res, 429, 'Too Many Requests', 'Try again later');
+    }
+    //
     return router;
 }
