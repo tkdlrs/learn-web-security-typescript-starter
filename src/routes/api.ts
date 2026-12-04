@@ -10,7 +10,7 @@ import {
     type Order,
     type OrderItem,
 } from '../orders/index.ts';
-import { listProducts, listPublicProducts, type Product } from '../products.ts';
+import { listPublicProducts, type Product } from '../products.ts';
 
 // Response types
 type ProductResponse = {

@@ -24,7 +24,6 @@ import { createSupportRouter } from './routes/support.ts';
 import { migrateSensitiveDataAtRest } from './storage/migrations.ts';
 import { quoteContentDisposition } from './middleware/quoteContentDisposition.ts';
 import { createRateLimiter } from './security/rateLimit.ts';
-import multer from 'multer';
 
 //
 export function createApp(deps: Dependencies): express.Express {
