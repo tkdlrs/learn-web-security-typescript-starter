@@ -1,7 +1,11 @@
-import multer from "multer";
+import multer from 'multer';
 
-export function createUploadMiddleware(fieldName: string) {
-  return multer({
-    storage: multer.memoryStorage(),
-  }).single(fieldName);
+export function createUploadMiddleware(fieldName: string, maxBytes: number) {
+    return multer({
+        storage: multer.memoryStorage(),
+        limits: {
+            fileSize: maxBytes,
+            files: 1,
+        },
+    }).single(fieldName);
 }

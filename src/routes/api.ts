@@ -10,7 +10,7 @@ import {
     type Order,
     type OrderItem,
 } from '../orders/index.ts';
-import { listProducts, type Product } from '../products.ts';
+import { listProducts, listPublicProducts, type Product } from '../products.ts';
 
 // Response types
 type ProductResponse = {
@@ -106,8 +106,10 @@ export function createApiRouter(deps: Dependencies): Router {
 
     router.get('/api/products', (_req, res) => {
         //
-        const products = listProducts(db);
-        res.json({ products: products.map(toProductResponse) });
+        const products = listPublicProducts(db, deps.maxPublicProductResults);
+        res.json({
+            products: products.map(toProductResponse),
+        });
     });
 
     router.get('/api/integrations/warehouse/orders', (req, res) => {

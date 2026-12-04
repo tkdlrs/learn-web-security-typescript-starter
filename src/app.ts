@@ -24,6 +24,7 @@ import { createSupportRouter } from './routes/support.ts';
 import { migrateSensitiveDataAtRest } from './storage/migrations.ts';
 import { quoteContentDisposition } from './middleware/quoteContentDisposition.ts';
 import { createRateLimiter } from './security/rateLimit.ts';
+import multer from 'multer';
 
 //
 export function createApp(deps: Dependencies): express.Express {
@@ -86,8 +87,14 @@ export function createApp(deps: Dependencies): express.Express {
         express.static('node_modules/@simplewebauthn/browser/dist/bundle'),
     );
     //
-    app.use(express.urlencoded({ extended: false }));
-    app.use(express.json());
+    app.use(
+        express.urlencoded({
+            extended: false,
+            limit: deps.maxRequestBodyBytes,
+        }),
+    );
+    app.use(express.json({ limit: deps.maxRequestBodyBytes }));
+    //
     app.use(createPawPalRouter(deps));
     app.use(validateRequestOrigin(deps.appOrigin));
     // /api/products was here
