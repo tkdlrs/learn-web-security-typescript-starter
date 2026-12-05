@@ -11,7 +11,10 @@ import {
     renderCheckoutPage,
     renderPawPalProcessingPage,
 } from '../views/checkout.ts';
-import { reserveAcornFulfillment } from '../integrations/acornFulfillment.ts';
+import {
+    isAcornFulfillmentTimeout,
+    reserveAcornFulfillmentWithTimeout,
+} from '../integrations/acornFulfillment.ts';
 import {
     createPawPalCheckoutUrl,
     createPawPalReference,
@@ -146,9 +149,24 @@ export function createCheckoutRouter(deps: Dependencies): Router {
             region: shippingRegion,
             postalCode: shippingPostalCode,
         };
-        await reserveAcornFulfillment(shippingDetails, {
-            delayMs: deps.acornFulfillmentDelayMs,
-        });
+
+        try {
+            await reserveAcornFulfillmentWithTimeout(shippingDetails, {
+                delayMs: deps.acornFulfillmentDelayMs,
+            });
+        } catch (error) {
+            //
+            if (isAcornFulfillmentTimeout(error) !== true) {
+                throw error;
+            }
+            sendFulfillmentTimeout(
+                res,
+                items,
+                current.session.csrf_token,
+                current.user.display_name,
+            );
+            return;
+        }
 
         items = listCartItems(db, current.user.id);
         if (items.length === 0) {
@@ -186,7 +204,7 @@ export function createCheckoutRouter(deps: Dependencies): Router {
             if (!(error instanceof InsufficientInventoryError)) {
                 throw error;
             }
-
+            //
             const currentItems = listCartItems(db, current.user.id);
             res.status(409)
                 .type('html')
