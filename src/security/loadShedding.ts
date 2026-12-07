@@ -31,3 +31,33 @@ export function rejectLoadShedding(
     response.status(503).json({ error: 'Service is at capacity' });
 }
 //
+export function createLoadShedder(
+    options: LoadSheddingOptions,
+): RequestHandler {
+    validateLoadSheddingOptions(options);
+    //
+    let inflight = 0;
+    //
+    return (_req, res, next) => {
+        res.setHeader('X-In-Flight-Limit', String(options.maxConcurrent));
+        if (inflight >= options.maxConcurrent) {
+            rejectLoadShedding(res, options);
+            return;
+        }
+        //
+        inflight += 1;
+        let released = false;
+        const release = (): void => {
+            if (released) {
+                return;
+            }
+            released = true;
+            inflight -= 1;
+        };
+        //
+        res.once('finish', release);
+        res.once('close', release);
+        //
+        next();
+    };
+}

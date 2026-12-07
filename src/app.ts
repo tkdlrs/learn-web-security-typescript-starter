@@ -24,6 +24,7 @@ import { createSupportRouter } from './routes/support.ts';
 import { migrateSensitiveDataAtRest } from './storage/migrations.ts';
 import { quoteContentDisposition } from './middleware/quoteContentDisposition.ts';
 import { createRateLimiter } from './security/rateLimit.ts';
+import { createLoadShedder } from './security/loadShedding.ts';
 
 //
 export function createApp(deps: Dependencies): express.Express {
@@ -37,6 +38,12 @@ export function createApp(deps: Dependencies): express.Express {
         windowSeconds: 60,
         max: 30,
     });
+    //
+    const loadShedder = createLoadShedder({
+        maxConcurrent: 50,
+        retryAfterSeconds: 1,
+    });
+    //
     app.set('trust proxy', deps.trustedProxyHops);
     //
     app.use((_req, res, next) => {
@@ -70,6 +77,9 @@ export function createApp(deps: Dependencies): express.Express {
         res.json({ ok: true, app: 'bearly-secure' });
     });
     //
+    app.use(loadShedder);
+    app.use(globalRateLimiter);
+    //
     app.use(
         ['/shipping-widget.css', '/shipping-widget.js'],
         (_req, res, next) => {
@@ -77,8 +87,6 @@ export function createApp(deps: Dependencies): express.Express {
             next();
         },
     );
-    //
-    app.use(globalRateLimiter);
     //
     app.use(express.static('public'));
     app.use(
