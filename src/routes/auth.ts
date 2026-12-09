@@ -81,8 +81,8 @@ function logAuthenticationEvent(
         ...fields,
         requestId: res.locals.requestId,
         sourceIp: clientIpKey(req),
-        userId: fields?.userId || null,
-        outcome: fields?.success ? 'success' : 'failure',
+        userId: fields.userId ?? null,
+        outcome: fields.success ? 'success' : 'failure',
     });
 }
 

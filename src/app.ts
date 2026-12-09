@@ -25,6 +25,7 @@ import { migrateSensitiveDataAtRest } from './storage/migrations.ts';
 import { quoteContentDisposition } from './middleware/quoteContentDisposition.ts';
 import { createRateLimiter } from './security/rateLimit.ts';
 import { createLoadShedder } from './security/loadShedding.ts';
+import { assignRequestId } from './observability/requestId.ts';
 
 //
 export function createApp(deps: Dependencies): express.Express {
@@ -45,14 +46,7 @@ export function createApp(deps: Dependencies): express.Express {
     });
     //
     app.set('trust proxy', deps.trustedProxyHops);
-
-    //
-    app.use((_req, res, next) => {
-        const requestUUID = randomUUID();
-        res.setHeader('X-Request-ID', requestUUID);
-        res.locals.requestId = requestUUID;
-        next();
-    });
+    app.use(assignRequestId);
     //
     app.use((_req, res, next) => {
         const cspNonce = randomBytes(16).toString('base64');
