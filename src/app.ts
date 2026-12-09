@@ -1,4 +1,4 @@
-import { randomBytes, randomUUID } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import cors from 'cors';
 import express, { type Response } from 'express';
 import helmet from 'helmet';
