@@ -1,4 +1,4 @@
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import cors from 'cors';
 import express, { type Response } from 'express';
 import helmet from 'helmet';
@@ -45,6 +45,14 @@ export function createApp(deps: Dependencies): express.Express {
     });
     //
     app.set('trust proxy', deps.trustedProxyHops);
+
+    //
+    app.use((_req, res, next) => {
+        const requestUUID = randomUUID();
+        res.setHeader('X-Request-ID', requestUUID);
+        res.locals.requestId = requestUUID;
+        next();
+    });
     //
     app.use((_req, res, next) => {
         const cspNonce = randomBytes(16).toString('base64');
