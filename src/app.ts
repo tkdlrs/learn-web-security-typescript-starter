@@ -79,15 +79,6 @@ export function createApp(deps: Dependencies): express.Express {
         res.json({ ok: true, app: 'bearly-secure' });
     });
     //
-    app.get('/.well-known/security.txt', (_req, res) => {
-        res.type('text/plain');
-        const today = new Date();
-        const expirationTimeStamp = new Date(today);
-        expirationTimeStamp.setDate(expirationTimeStamp.getDate() + 180);
-        res.send(`Contact: mailto:security@bearlysecure.example
-Policy: https://bearlysecure.example/security-policy
-Expires: ${expirationTimeStamp.toISOString()}`);
-    }); //
     app.use(loadShedder);
     app.use(globalRateLimiter);
     //
@@ -133,7 +124,17 @@ Expires: ${expirationTimeStamp.toISOString()}`);
     app.use(createArchiveRouter(deps));
     app.use(createAssistantRouter(deps));
     app.use(createImagePreviewRouter(deps));
-
+    //
+    app.get('/.well-known/security.txt', (_req, res) => {
+        res.type('text/plain');
+        const today = new Date();
+        const expirationTimeStamp = new Date(today);
+        expirationTimeStamp.setDate(expirationTimeStamp.getDate() + 180);
+        res.send(`Contact: mailto:security@bearlysecure.example
+Policy: https://bearlysecure.example/security-policy
+Expires: ${expirationTimeStamp.toISOString()}`);
+    });
+    //
     app.use(createAuthRouter(deps));
     app.use(createPasskeyRouter(deps));
     app.use(createAccountRouter(deps));
