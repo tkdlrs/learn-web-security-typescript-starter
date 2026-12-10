@@ -64,6 +64,7 @@ import {
 } from '../security/rateLimit.ts';
 import { sendErrorPage } from '../errors.ts';
 import { protectSignupFromBots } from '../security/botRisk.ts';
+import { createAuthAlertThreshold } from '../observability/authAlerts.ts';
 
 type AuthenticationLogFields = {
     success: boolean;
@@ -94,6 +95,17 @@ export function createAuthRouter(deps: Dependencies): Router {
     const VERIFICATION_RESTART_MESSAGE =
         'That verification attempt is no longer valid. Log in again.';
     //
+    const recordFailedLogin = createAuthAlertThreshold({
+        signal: 'failed_logins',
+        threshold: 3,
+        windowSeconds: 5 * 60,
+    });
+    const recordPasswordResetRequest = createAuthAlertThreshold({
+        signal: 'password_reset_requests',
+        threshold: 3,
+        windowSeconds: 10 * 60,
+    });
+    //
     const loginIpLimiter = createRateLimiter({
         windowSeconds: 15 * 60,
         max: 20,
@@ -120,7 +132,6 @@ export function createAuthRouter(deps: Dependencies): Router {
         onLimit: rejectAuthenticationAbuse,
     });
     //
-
     router.get('/login', (req, res) => {
         // const returnTo = String(req.query.returnTo ?? "/");
         const returnTo = safeReturnTo(req.query.returnTo);
@@ -248,7 +259,6 @@ export function createAuthRouter(deps: Dependencies): Router {
         async (req, res) => {
             const email = normalizeEmail(String(req.body.email ?? ''));
             const password = String(req.body.password ?? '');
-            // const returnTo = String(req.body.returnTo ?? '/');
             const returnTo = safeReturnTo(req.body.returnTo);
             const user = findUserByEmail(db, email);
 
@@ -264,6 +274,9 @@ export function createAuthRouter(deps: Dependencies): Router {
                         : 'password mismatch',
                     returnTo,
                 });
+                //
+                recordFailedLogin(req, res.locals.requestId, user?.id || null);
+                //
                 res.status(401)
                     .type('html')
                     .send(
@@ -356,6 +369,9 @@ export function createAuthRouter(deps: Dependencies): Router {
                 failureReason: 'totp code mismatch',
                 returnTo: challenge.return_to,
             });
+            //
+            recordFailedLogin(req, res.locals.requestId, user.id);
+            //
             if (challengeExhausted) {
                 clearTotpLoginChallengeCookie(res);
                 res.redirect(verificationRestartLoginPath(challenge.return_to));
@@ -486,6 +502,9 @@ export function createAuthRouter(deps: Dependencies): Router {
                     success: false,
                     failureReason: 'email not found',
                 });
+                //
+                recordPasswordResetRequest(req, res.locals.requestId, null);
+                //
                 res.type('html').send(
                     renderPasswordResetRequestConfirmationPage(),
                 );
@@ -507,6 +526,9 @@ export function createAuthRouter(deps: Dependencies): Router {
                 resetToken: token,
                 resetLink,
             });
+            //
+            recordPasswordResetRequest(req, res.locals.requestId, user.id);
+            //
             res.type('html').send(renderPasswordResetRequestConfirmationPage());
         },
     );
